@@ -1,18 +1,38 @@
 import "../styles.css";
 import { useNavigate } from "react-router-dom";
-import React, { useEffect, useState } from "react";
+import React, { useState } from "react";
+import { createRoom } from "../api";
 
-function App() {
-  let [roomId, setRoomId] = useState("");
-  let [peerName, setPeerName] = useState("");
-  let [screen, setScreen] = useState(1);
+export default function Landing() {
+  const [roomIdInput, setRoomIdInput] = useState("");
+  const [pendingRoomId, setPendingRoomId] = useState(null); // set once a room id is known
+  const [peerName, setPeerName] = useState("");
+  const [step, setStep] = useState("choose"); // "choose" | "name"
+  const [creating, setCreating] = useState(false);
+  const [error, setError] = useState(null);
   const navigate = useNavigate();
 
-  const handleSubmit1 = () => {
-    navigate("/pokoplan", { state: { peerName: peerName } });
+  const handleCreateRoom = async () => {
+    setCreating(true);
+    setError(null);
+    try {
+      const { roomId } = await createRoom();
+      setPendingRoomId(roomId);
+      setStep("name");
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setCreating(false);
+    }
   };
-  const handleSubmit2 = () => {
-    navigate("/pokoplan", { state: { roomId: roomId, peerName: peerName } });
+
+  const handleJoinRoom = () => {
+    setPendingRoomId(roomIdInput.trim());
+    setStep("name");
+  };
+
+  const handleEnterRoom = () => {
+    navigate("/pokoplan", { state: { roomId: pendingRoomId, peerName } });
   };
 
   return (
@@ -21,9 +41,10 @@ function App() {
         <h1 className="text-blue text-7xl font-extrabold mt-20">POKOPLAN</h1>
         <div className="arrow bounce"></div>
       </nav>
-      {screen == 2 && roomId == "" ? (
+
+      {step === "name" ? (
         <div className="flex items-center p-4 justify-center">
-          <div className="bg-grey shadow-md rounded px-8 pt-6 pb-8 mb-4 mt-80 w-80  relative w-80  rounded-lg shadow">
+          <div className="bg-grey shadow-md rounded px-8 pt-6 pb-8 mb-4 mt-80 w-80 relative rounded-lg shadow">
             <div className="mb-4">
               <h2 className="text-black font-bold text-lg">Enter Your Name:</h2>
               <input
@@ -34,23 +55,25 @@ function App() {
                 onChange={(e) => setPeerName(e.target.value)}
               />
               <button
-                className="bg-blue w-40 mt-4 text-white"
-                onClick={handleSubmit1}
+                className="bg-blue w-40 mt-4 text-white disabled:opacity-50"
+                onClick={handleEnterRoom}
+                disabled={!peerName.trim()}
               >
                 submit
               </button>
             </div>
-          </div>{" "}
+          </div>
         </div>
       ) : (
         <div className="flex items-center p-4 justify-center">
-          <div className="bg-grey shadow-md rounded px-8 pt-6 pb-8 mb-4 relative mt-80 w-80  rounded-lg shadow">
+          <div className="bg-grey shadow-md rounded px-8 pt-6 pb-8 mb-4 relative mt-80 w-80 rounded-lg shadow">
             <div className="mb-4">
               <button
-                className="bg-black w-full text-blue"
-                onClick={() => setScreen(2)}
+                className="bg-black w-full text-blue disabled:opacity-50"
+                onClick={handleCreateRoom}
+                disabled={creating}
               >
-                Create Room
+                {creating ? "Creating room..." : "Create Room"}
               </button>
 
               <h2 className="text-black">or</h2>
@@ -58,25 +81,18 @@ function App() {
                 className="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline"
                 id="roomId"
                 type="text"
-                value={roomId ? roomId : ""}
-                onChange={(e) => setRoomId(e.target.value)}
+                value={roomIdInput}
+                onChange={(e) => setRoomIdInput(e.target.value)}
                 placeholder="Enter Room Id"
               />
-              {screen == 1 && roomId ? (
-                <button
-                  className="bg-blue w-40 mt-4 text-white"
-                  onClick={() => setScreen(2)}
-                >
-                  submit
-                </button>
-              ) : (
-                <button
-                  className="bg-blue w-40 mt-4 text-white"
-                  onClick={handleSubmit2}
-                >
-                  submit
-                </button>
-              )}
+              <button
+                className="bg-blue w-40 mt-4 text-white disabled:opacity-50"
+                onClick={handleJoinRoom}
+                disabled={!roomIdInput.trim()}
+              >
+                submit
+              </button>
+              {error && <p className="text-red mt-2">{error}</p>}
             </div>
           </div>
         </div>
@@ -84,5 +100,3 @@ function App() {
     </div>
   );
 }
-
-export default App;
